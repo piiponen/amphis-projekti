@@ -9,7 +9,8 @@ Toteutetaan Ansiblella neljän kohdepalvelimen käyttöönotto sekä oma kotisiv
 
 ### ansible.cfg
 
-* Ansiblen asetustiedosto, johon laitoin että käytetään 'hosts.ini'-tiedostoa ja ohitetaan SSH-avainten tarkistus ('host_key_checking = False').
+* Ansiblen asetustiedosto, johon laitoin että käytetään 'hosts.ini'-tiedostoa.
+**ansible_ssh_common_args='-o StrictHostKeyChecking=accept-new'**: SSH tallentaa ensimmäisen avaimen jonka Ansible-palvelin sille esittää. 
 
 ### hosts.ini
 
