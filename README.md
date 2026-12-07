@@ -14,7 +14,8 @@ Toteutetaan Ansiblella neljän kohdepalvelimen käyttöönotto sekä oma kotisiv
 
 ### hosts.ini
 
-* Tiedosto, johon listasin neljän kohdepalvelimen IP-osoitteet ja käyttäjätunnuksen.
+* Neljän kohdepalvelimen IP-osoitteet.
+* Jotta Ansible ei suorittaisi kaikkea ainoastaan "root"-käyttäjänä, määritimme käyttäjät eri ryhmiin tiedostossa.
 
 ### masterrun.yml sekä tehtävät
 
