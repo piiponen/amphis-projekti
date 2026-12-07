@@ -58,3 +58,4 @@ Toteutetaan Ansiblella neljän kohdepalvelimen käyttöönotto, kotisivu, salasa
 
 Muutama kuva lopputuloksesta: 
 ![lopputulos0](Kuvat/amphis_projekti0.png)
+![lopputulos1](Kuvat/amphis_projekti1.png)
