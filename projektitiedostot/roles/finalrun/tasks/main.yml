@@ -1,0 +1,4 @@
+- name: Set timezone to Europe/Helsinki
+  community.general.timezone:
+    name: Europe/Helsinki
+  notify: Final system reboot

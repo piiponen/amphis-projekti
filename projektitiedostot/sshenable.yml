@@ -1,0 +1,4 @@
+- hosts: rootuser
+  become: true
+  roles:
+    - sshenable

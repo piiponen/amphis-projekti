@@ -1,0 +1,31 @@
+- name: Create sudoless group
+  ansible.builtin.group:
+    name: sudoless
+    state: present
+
+- name: Create user named after hostname
+  ansible.builtin.user:
+    name: "{{ ansible_facts['hostname'] }}"
+    shell: /bin/bash
+    groups: sudoless
+    append: true
+    create_home: true
+    state: present
+
+- name: Copy SSH public key to hostname user
+  ansible.posix.authorized_key:
+    user: "{{ ansible_facts['hostname'] }}"
+    state: present
+    key: "{{ lookup('file', '~/.ssh/id_ed25519.pub') }}"
+
+- name: Configure passwordless sudo for sudoless group
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/sudoless
+    content: "%sudoless ALL=(ALL) NOPASSWD: ALL\n"
+    mode: "0440"
+    validate: "/usr/sbin/visudo -cf %s"
+
+- name: Lock root account
+  ansible.builtin.user:
+    name: root
+    password_lock: true

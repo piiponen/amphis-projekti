@@ -1,0 +1,4 @@
+- hosts: anliteuser
+  become: true
+  roles:
+    - apprun

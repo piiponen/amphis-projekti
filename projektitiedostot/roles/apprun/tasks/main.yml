@@ -1,0 +1,849 @@
+- name: Define packages to install
+  ansible.builtin.set_fact:
+    apprun_packages:
+      - apache2
+      - bash-completion
+      - tree
+
+- name: Install required packages
+  ansible.builtin.apt:
+    name: "{{ apprun_packages }}"
+    state: present
+    update_cache: true
+
+- name: Gather installed package facts from target server
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: Check root account lock status
+  ansible.builtin.command: passwd -S root
+  register: root_status
+  changed_when: false
+
+- name: Check active UFW firewall status
+  ansible.builtin.command: ufw status
+  register: ufw_status
+  changed_when: false
+
+- name: Replace Apache default index.html content
+  ansible.builtin.copy:
+    dest: /var/www/html/index.html
+    content: |
+
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <meta name="robots" content="noindex">
+          <meta name="googlebot" content="noindex">
+          <title>{{ ansible_facts['hostname'] }} - Server Status</title>
+          <style>
+              :root { color-scheme: light dark; }
+              body  { font-family: arial, verdana, sans-serif; line-height: 1.4; max-width: 1100px; margin: 0 auto; padding: 0 10px; }
+              h1, h2, h3, ul, p { text-align: center; }
+              p, ul { margin: 20px 0; }
+              h1 + h2 { border-top: none; padding-top: 0; }
+              ul    { list-style-position: inside; display: flex; flex-direction: column; gap: 20px; }
+              h1    { font-size: 250%; margin: 50px 0; padding-bottom: 10px; border-bottom: 2px solid; }
+              h2    { font-size: 150%; margin: 40px 0 20px; padding-top: 30px; border-top: 3px solid gray; }
+          </style>
+      </head>
+      <body>
+          <h1>Server: {{ ansible_facts['hostname'] }}</h1>
+          <p>This server was configured automatically using Ansible. </p>
+          <p>Made by: Linksu & Temmo</p>
+
+          <h2>ansible-playbook masterrun.yml</h2>
+          <ul>
+            <li>Ajaa kaikki allamainitut tehtävätiedostot yhtenä playbook:na.</li>
+          </ul>
+
+          <h2>1. "update.yml"</h2>
+          <ul>
+            <li>Ajaa päivitykset kohdekoneisiin.</li>
+          </ul>
+
+          <h2>2. "sshenable.yml"</h2>
+          <ul>
+            <li>Asentaa SSH- sekä UFW-paketin kohdekoneelle ja ottaa SSH-palvelun käyttöön.</li>
+            <li>Kopioi julkisen avaimen (.pub) jokaisen kohdepalvelimen /root/.ssh/authorized_keys - tiedostoon.</li>
+            <li>Avaa portin (22) SSH-yhteydelle palomuurissa ja ottaa UFW-palomuurin käyttöön.</li>
+          </ul>
+
+          <h2>3. "rootchange.yml"</h2>
+          <ul>
+            <li>Luo uuden käyttäjän hostname-nimellä (ansible.builtin.user).</li>
+            <li>Luo kotihakemiston (usermod -aG sudoless "käyttäjä").</li>
+            <li>Luo SSH-hakemiston (/home/"käyttäjä"/.ssh/) ja muuttaa hakemiston oikeudet käyttäjälle (0644).</li>
+            <li>Luo pääkäyttäjien ryhmän (sudoless).</li>
+            <li>Konfiguroi salasanattoman sudottelun ryhmän käyttäjille (NOPASSWD).</li>
+            <li>Lukitsee lopuksi root-käyttäjän ja kopioi SSH-avaimen root-käyttäjältä "hostname" - käyttäjälle.</li>
+          </ul>
+
+          <h2>4. "apprun.yml"</h2>
+          <ul>
+            <li>Asentaa perusohjelmat (apache2 bash-completion tree) kaikille kohdekoneille.</li>
+            <li>Korvaa Apachen HTML-koodin annetulla koodilla (index.html), näyttäen tämän tekstitiedoston muutokset sivulla.</li>
+            <li>Sallii liikenteen palomuurin portista (80), ja tarkistaa että apache2 - palvelu on käynnissä. Jos ei, niin handler hoitaa palvelun uudelleenkäynnistyksen.</li>
+          </ul>
+
+          <h2>5. "finalrun.yml"</h2>
+          <ul>
+            <li>Asettaa kohdekoneen aikavyöhykkeen "Europe/Helsinki" - arvoon.</li>
+            <li>Handler suorittaa uudelleenkäynnistyksen kohdekoneella.</li>
+          </ul>
+
+          <h2> Timezone </h2>
+
+          <p>Timezone: {{ server_timezone | default('Europe/Helsinki') }} ({{ ansible_facts['date_time']['tz'] }}) — <span id="live-clock"></span></p>
+
+          <h2>Packages Installed by Ansible</h2>
+          <ul>
+            {% for pkg in apprun_packages %}
+            <li>{{ pkg }}{% if pkg in ansible_facts.packages %} ({{ ansible_facts.packages[pkg][0].version }}){% endif %}</li>
+            {% endfor %}
+          </ul>
+
+          <script>
+              function updateClock() {
+                  const now = new Date();
+                  const helsinkiTime = now.toLocaleTimeString('fi-FI', {
+                      timeZone: 'Europe/Helsinki',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      second: '2-digit'
+                  });
+                  document.getElementById('live-clock').textContent = helsinkiTime;
+              }
+              updateClock();
+              setInterval(updateClock, 1000);
+          </script>
+
+          <h2> Game by Linus </h2>
+
+          <!-- ===== KÄÄRMEARENA ===== -->
+          <style>
+          #kp{position:relative;width:100%;height:min(600px,85vh);overflow:hidden;background:#0b0e17;color:#fff;border-radius:14px;
+            font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.3;text-align:left;
+            user-select:none;-webkit-user-select:none;box-sizing:border-box}
+          #kp *{box-sizing:border-box}
+          #kp canvas#kp-game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+          #kp #kp-hud{position:absolute;left:14px;top:12px;font-size:18px;text-shadow:0 1px 4px #000;pointer-events:none;display:none}
+          #kp #kp-hud small{display:block;opacity:.7;font-size:13px;margin-top:2px}
+          #kp #kp-lb{position:absolute;right:12px;top:12px;min-width:160px;padding:8px 12px;background:rgba(10,14,25,.55);border-radius:10px;font-size:13px;pointer-events:none}
+          #kp #kp-lb h3{margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.7;font-weight:600;color:#fff}
+          #kp #kp-lbList div{display:flex;justify-content:space-between;gap:12px;padding:1px 0;white-space:nowrap}
+          #kp #kp-lbList div.me{color:#ffe066;font-weight:700}
+          #kp #kp-minimap{position:absolute;left:12px;bottom:12px;width:110px;height:110px;border-radius:50%;background:rgba(10,14,25,.55);border:2px solid rgba(255,255,255,.15);pointer-events:none}
+          #kp #kp-boostBtn{position:absolute;right:22px;bottom:26px;width:84px;height:84px;border-radius:50%;background:rgba(255,200,60,.25);border:3px solid rgba(255,200,60,.8);display:none;align-items:center;justify-content:center;font-size:34px;touch-action:none}
+          #kp #kp-boostBtn.on{background:rgba(255,200,60,.6)}
+          #kp #kp-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,16,.55);backdrop-filter:blur(3px);overflow:auto;padding:10px}
+          #kp #kp-overlay.hidden{display:none}
+          #kp .kp-card{width:min(92%,380px);margin:auto;padding:22px 22px;background:#151b2e;border-radius:18px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+          #kp .kp-card h1{margin:0 0 6px;font-size:32px;letter-spacing:.02em;color:#fff;font-weight:800;border:0;padding:0}
+          #kp .kp-card p{margin:6px 0 12px;opacity:.8;font-size:14px;line-height:1.45;color:#fff}
+          #kp .kp-card input{width:100%;padding:11px 14px;font-size:16px;border-radius:10px;border:2px solid #2a3350;background:#0f1424;color:#fff;outline:none;text-align:center;margin:0;height:auto}
+          #kp .kp-card input:focus{border-color:#5b8cff}
+          #kp #kp-swatches{display:flex;justify-content:center;gap:8px;margin:12px 0}
+          #kp #kp-swatches span{width:28px;height:28px;border-radius:50%;cursor:pointer;border:3px solid transparent}
+          #kp #kp-swatches span.sel{border-color:#fff}
+          #kp .kp-card button{width:100%;padding:13px;font-size:18px;font-weight:700;border:0;border-radius:10px;background:#4f8bff;color:#fff;cursor:pointer;margin:0}
+          #kp .kp-card button:hover{background:#6a9cff}
+          #kp .kp-card .kp-hint{font-size:12px;opacity:.6;margin:12px 0 0}
+          #kp #kp-fx{position:absolute;left:14px;top:74px;width:150px;pointer-events:none;text-shadow:0 1px 4px #000;font-size:13px}
+          #kp .fxrow{display:none;margin-bottom:7px}
+          #kp .fxrow i{display:block;height:6px;margin-top:3px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+          #kp .fxrow b{display:block;height:100%;background:#ffd84d;border-radius:3px}
+          #kp #kp-toast{position:absolute;left:50%;top:18%;transform:translate(-50%,0) scale(.8);font-size:28px;font-weight:800;opacity:0;pointer-events:none;text-shadow:0 2px 10px #000;transition:opacity .2s,transform .2s;white-space:nowrap;text-align:center}
+          #kp #kp-toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+          @media (max-width:520px){
+            #kp #kp-lb{min-width:120px;font-size:11px;padding:6px 8px}
+            #kp #kp-minimap{width:80px;height:80px}
+            #kp #kp-toast{font-size:20px}
+          }
+          </style>
+          <div id="kp">
+            <canvas id="kp-game"></canvas>
+            <div id="kp-hud"><div>Pituus: <b id="kp-scoreVal">0</b></div><small>Ennätys: <span id="kp-bestVal">0</span></small></div>
+            <div id="kp-lb"><h3>Parhaat</h3><div id="kp-lbList"></div></div>
+            <canvas id="kp-minimap" width="220" height="220"></canvas>
+            <div id="kp-boostBtn">⚡</div>
+            <div id="kp-fx">
+              <div class="fxrow" id="kp-fx_mega"><span>🍄 Jättimato</span><i><b></b></i></div>
+              <div class="fxrow" id="kp-fx_turbo"><span>⚡ Turbo</span><i><b></b></i></div>
+              <div class="fxrow" id="kp-fx_shield"><span>🛡️ Kilpi</span><i><b></b></i></div>
+              <div class="fxrow" id="kp-fx_magnet"><span>🧲 Magneetti</span><i><b></b></i></div>
+            </div>
+            <div id="kp-toast"></div>
+            <div id="kp-overlay">
+              <div class="kp-card">
+                <h1 id="kp-title">Käärmearena</h1>
+                <p id="kp-msg">Syö valopalloja, kasva pitkäksi ja pakota muut törmäämään sinuun!</p>
+                <input id="kp-nameInput" maxlength="14" placeholder="Nimesi" autocomplete="off">
+                <div id="kp-swatches"></div>
+                <button id="kp-playBtn">Pelaa</button>
+                <p class="kp-hint">Ohjaa hiirellä tai sormella. Vasen hiiren painike / välilyönti = vauhti.<br>Kerää ?-laatikoita: 🍄 jättimato · ⚡ turbo · 🛡️ kilpi · 🧲 magneetti. Mitä pienempi olet, sitä parempia tehoja saat!</p>
+              </div>
+            </div>
+          </div>
+          <script>
+          (() => {
+          'use strict';
+
+          const root = document.getElementById('kp');
+          const $ = id => document.getElementById('kp-' + id);
+          const cv = $('game'), ctx = cv.getContext('2d');
+          const mm = $('minimap'), mctx = mm.getContext('2d');
+
+          let W = 0, H = 0, DPR = 1;
+          function resize() {
+            DPR = Math.min(window.devicePixelRatio || 1, 2);
+            const rc = root.getBoundingClientRect(); W = Math.max(200, rc.width); H = Math.max(200, rc.height);
+            cv.width = Math.floor(W * DPR); cv.height = Math.floor(H * DPR);
+          }
+          window.addEventListener('resize', resize); resize();
+          if (window.ResizeObserver) new ResizeObserver(resize).observe(root);
+          let visible = true;
+          if (window.IntersectionObserver) new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(root);
+          let active = false;
+          root.addEventListener('pointerenter', () => { active = true; });
+          root.addEventListener('pointerleave', () => { active = false; });
+
+          const WORLD_R = 3200;
+          const BOT_COUNT = 22;
+          const FOOD_TARGET = 1500, FOOD_MAX = 2800;
+          const BASE_SPEED = 175, BOOST_SPEED = 340;
+          const START_MASS = 10, MIN_BOOST_MASS = 12;
+          const TAU = Math.PI * 2;
+          const rand = (a, b) => a + Math.random() * (b - a);
+          const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
+          const BOT_NAMES = ['Aino','Eetu','Veeti','Siiri','Onni','Lumi','Kalle','Mikko','Sofia','Jasper','Nea','Otso',
+            'Pihla','Rasmus','Tuuli','Ukko','Viljo','Ilmari','Helmi','Väinö','Elli','Topias','Lilja','Aatu'];
+          const SWATCH_HUES = [200, 130, 50, 20, 340, 280, 170, 0];
+          const BOX_TARGET = 16;
+          const POWERS = {
+            mega:   { icon: '🍄', name: 'Jättimato' },
+            turbo:  { icon: '⚡', name: 'Turbo' },
+            shield: { icon: '🛡️', name: 'Kilpi' },
+            magnet: { icon: '🧲', name: 'Magneetti' }
+          };
+          const POWER_KEYS = Object.keys(POWERS);
+          let gameTime = 0;
+
+          let food = [];
+          function addFood(x, y, v, h) {
+            if (food.length >= FOOD_MAX) food.splice(0, food.length - FOOD_MAX + 1);
+            food.push({ x, y, v, r: 3 + Math.sqrt(v) * 2,
+              col: `hsl(${h},90%,62%)`, glow: `hsla(${h},90%,60%,0.22)` });
+          }
+          function randomInWorld(margin) {
+            const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * (WORLD_R - margin);
+            return { x: Math.cos(a) * d, y: Math.sin(a) * d };
+          }
+
+          const boxes = [];
+          function addBox(x, y) { boxes.push({ x, y, r: 17, seed: Math.random() * 10 }); }
+          function spawnBoxRandom() { const p = randomInWorld(250); addBox(p.x, p.y); }
+          for (let i = 0; i < BOX_TARGET; i++) spawnBoxRandom();
+
+          const snakes = [];
+          function safePos() {
+            let p;
+            for (let i = 0; i < 12; i++) {
+              p = randomInWorld(500);
+              let ok = true;
+              for (const s of snakes) {
+                if (!s.alive) continue;
+                const dx = s.x - p.x, dy = s.y - p.y;
+                if (dx * dx + dy * dy < 500 * 500) { ok = false; break; }
+              }
+              if (ok) return p;
+            }
+            return p;
+          }
+
+          class Snake {
+            constructor(name, hue, isPlayer) {
+              this.name = name; this.isPlayer = isPlayer; this.kills = 0;
+              this.setHue(hue); this.reset();
+            }
+            setHue(h) {
+              this.hue = h;
+              this.c1 = `hsl(${h},85%,58%)`;
+              this.c2 = `hsl(${(h + 25) % 360},85%,44%)`;
+            }
+            reset() {
+              const p = safePos();
+              this.x = p.x; this.y = p.y;
+              this.angle = rand(0, TAU); this.target = this.angle;
+              this.mass = START_MASS; this.boost = false; this.boosting = false;
+              this.alive = true; this.boostAcc = 0; this.aiTimer = 0; this.deadTimer = 0;
+              this.hunt = null; this.huntTime = 0;
+              this.fx = { mega: 0, turbo: 0, shield: 3, magnet: 0 };
+              this.fxMax = { mega: 1, turbo: 1, shield: 3, magnet: 1 };
+              this.scale = 1;
+              this.updateDims();
+              this.segs = [];
+              for (let i = 0; i < this.segCount; i++) {
+                this.segs.push({ x: this.x - Math.cos(this.angle) * i * this.spacing,
+                                 y: this.y - Math.sin(this.angle) * i * this.spacing });
+              }
+            }
+            updateDims() {
+              this.baseRadius = Math.min(9 + Math.sqrt(this.mass) * 0.9, 36);
+              this.radius = this.baseRadius * this.scale;
+              this.spacing = this.radius * 0.5;
+              this.segCount = Math.floor(8 + this.mass * 0.5);
+            }
+            update(dt) {
+              const turn = Math.max(2.0, 4.6 - this.radius * 0.07) * dt;
+              const d = angDiff(this.angle, this.target);
+              this.angle += Math.max(-turn, Math.min(turn, d));
+
+              for (const k in this.fx) if (this.fx[k] > 0) this.fx[k] = Math.max(0, this.fx[k] - dt);
+              this.scale += ((this.fx.mega > 0 ? 1.8 : 1) - this.scale) * Math.min(1, dt * 3);
+
+              let sp = BASE_SPEED;
+              this.boosting = false;
+              if (this.fx.turbo > 0) {
+                sp = 430; this.boosting = true;
+              } else if (this.boost && this.mass > MIN_BOOST_MASS) {
+                sp = BOOST_SPEED; this.boosting = true;
+                this.mass -= 5 * dt;
+                this.boostAcc += dt;
+                if (this.boostAcc > 0.12) {
+                  this.boostAcc = 0;
+                  const t = this.segs[this.segs.length - 1];
+                  addFood(t.x, t.y, 0.6, this.hue);
+                }
+              }
+              this.x += Math.cos(this.angle) * sp * dt;
+              this.y += Math.sin(this.angle) * sp * dt;
+              this.updateDims();
+
+              const segs = this.segs;
+              segs[0].x = this.x; segs[0].y = this.y;
+              for (let i = 1; i < segs.length; i++) {
+                const p = segs[i - 1], s = segs[i];
+                const dx = p.x - s.x, dy = p.y - s.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist > this.spacing) {
+                  const k = (dist - this.spacing) / dist;
+                  s.x += dx * k; s.y += dy * k;
+                }
+              }
+              while (segs.length < this.segCount) { const l = segs[segs.length - 1]; segs.push({ x: l.x, y: l.y }); }
+              while (segs.length > this.segCount && segs.length > 4) segs.pop();
+            }
+          }
+
+          const player = new Snake('Pelaaja', SWATCH_HUES[0], true);
+          player.alive = false;
+          snakes.push(player);
+          for (let i = 0; i < BOT_COUNT; i++) {
+            snakes.push(new Snake(BOT_NAMES[i % BOT_NAMES.length], Math.floor(rand(0, 360)), false));
+          }
+
+          let state = 'menu';
+          let deathTimer = 0, killedBy = '';
+          let best = 0;
+          try { best = parseInt(localStorage.getItem('kaarmearena_best') || '0', 10) || 0; } catch (e) {}
+          const cam = { x: 0, y: 0, zoom: 0.6 };
+          const mouse = { x: W / 2, y: H / 2 };
+          let boostKey = false, boostBtn = false, boostMouse = false;
+
+          function botThink(s, dt) {
+            s.aiTimer -= dt;
+            if (s.aiTimer > 0) return;
+
+            if (Math.hypot(s.x, s.y) > WORLD_R - 350) {
+              s.target = Math.atan2(-s.y, -s.x) + rand(-0.4, 0.4);
+              s.boost = false; s.aiTimer = 0.4; return;
+            }
+
+            const look = s.radius * 2 + 70;
+            let bestD = Infinity, bx = 0, by = 0, found = false;
+            for (const o of snakes) {
+              if (o === s || !o.alive) continue;
+              const hx = s.x - o.x, hy = s.y - o.y;
+              const maxLen = o.segs.length * o.spacing + look + o.radius;
+              if (hx * hx + hy * hy > maxLen * maxLen) continue;
+              const lim = look + o.radius;
+              for (let i = 0; i < o.segs.length; i += 2) {
+                const g = o.segs[i], dx = g.x - s.x, dy = g.y - s.y, d2 = dx * dx + dy * dy;
+                if (d2 < lim * lim && d2 < bestD && Math.abs(angDiff(s.angle, Math.atan2(dy, dx))) < 1.5) {
+                  bestD = d2; bx = dx; by = dy; found = true;
+                }
+              }
+            }
+            if (found) {
+              const a2 = Math.atan2(by, bx);
+              s.target = s.angle + (angDiff(s.angle, a2) > 0 ? -1.3 : 1.3);
+              s.boost = false; s.aiTimer = 0.12; return;
+            }
+
+            if (s.hunt && (!s.hunt.alive || s.huntTime <= 0)) s.hunt = null;
+            if (!s.hunt && Math.random() < 0.15) {
+              for (const o of snakes) {
+                if (o === s || !o.alive || s.mass < o.mass * 0.8) continue;
+                const dx = o.x - s.x, dy = o.y - s.y;
+                if (dx * dx + dy * dy < 450 * 450) { s.hunt = o; s.huntTime = 2.5; break; }
+              }
+            }
+            if (s.hunt) {
+              const o = s.hunt;
+              const tx = o.x + Math.cos(o.angle) * 160, ty = o.y + Math.sin(o.angle) * 160;
+              s.target = Math.atan2(ty - s.y, tx - s.x);
+              const dist = Math.hypot(o.x - s.x, o.y - s.y);
+              s.boost = dist < 320 && s.mass > 25;
+              s.huntTime -= 0.2; s.aiTimer = 0.2; return;
+            }
+
+            let nb = null, nbd = 420 * 420;
+            for (const b of boxes) {
+              const dx = b.x - s.x, dy = b.y - s.y, d2 = dx * dx + dy * dy;
+              if (d2 < nbd) { nbd = d2; nb = b; }
+            }
+            if (nb) {
+              s.target = Math.atan2(nb.y - s.y, nb.x - s.x);
+              s.boost = false; s.aiTimer = 0.2; return;
+            }
+
+            let bf = null, bs = Infinity;
+            for (let i = 0; i < food.length; i++) {
+              const f = food[i], dx = f.x - s.x, dy = f.y - s.y, d2 = dx * dx + dy * dy;
+              if (d2 < 360 * 360) {
+                const sc = d2 / (f.v + 0.5);
+                if (sc < bs) { bs = sc; bf = f; }
+              }
+            }
+            s.boost = false;
+            if (bf) { s.target = Math.atan2(bf.y - s.y, bf.x - s.x); s.aiTimer = 0.25; }
+            else { s.target = s.angle + rand(-0.9, 0.9); s.aiTimer = 0.6; }
+          }
+
+          function eatFood(s, dt) {
+            const reach = s.radius + 10;
+            const magnetOn = s.fx.magnet > 0;
+            const magnet = reach + (magnetOn ? 260 : 70) + (s.fx.mega > 0 ? 40 : 0);
+            const pull = magnetOn ? 560 : 260;
+            for (let i = food.length - 1; i >= 0; i--) {
+              const f = food[i], dx = s.x - f.x, dy = s.y - f.y, d2 = dx * dx + dy * dy;
+              const rr = reach + f.r;
+              if (d2 < rr * rr) {
+                s.mass += f.v;
+                food[i] = food[food.length - 1]; food.pop();
+              } else if (d2 < magnet * magnet) {
+                const d = Math.sqrt(d2), k = Math.min(1, pull * dt / d);
+                f.x += dx * k; f.y += dy * k;
+              }
+            }
+          }
+
+          function kill(a, killer) {
+            a.alive = false;
+            const n = Math.ceil(a.segs.length / 2);
+            const val = Math.max(0.8, a.mass * 0.75 / n);
+            for (let i = 0; i < a.segs.length; i += 2) {
+              const g = a.segs[i];
+              addFood(g.x + rand(-6, 6), g.y + rand(-6, 6), val, a.hue);
+            }
+            if (killer) killer.kills++;
+            if (a.isPlayer) {
+              state = 'dead'; deathTimer = 1.0;
+              killedBy = killer ? killer.name : 'seinä';
+              const sc = Math.floor(a.mass);
+              if (sc > best) { best = sc; try { localStorage.setItem('kaarmearena_best', String(best)); } catch (e) {} }
+            } else {
+              a.deadTimer = 3;
+            }
+          }
+
+          function collisions() {
+            const dying = [];
+            for (const a of snakes) {
+              if (!a.alive) continue;
+              if (Math.hypot(a.x, a.y) > WORLD_R - a.radius * 0.5) { dying.push([a, null]); continue; }
+              let hit = null;
+              for (const b of snakes) {
+                if (b === a || !b.alive) continue;
+                const hx = a.x - b.x, hy = a.y - b.y;
+                const maxLen = b.segs.length * b.spacing + b.radius + a.radius;
+                if (hx * hx + hy * hy > maxLen * maxLen) continue;
+                const lim = a.radius * 0.8 + b.radius * 0.8, lim2 = lim * lim;
+                for (let i = 0; i < b.segs.length; i++) {
+                  const g = b.segs[i], dx = g.x - a.x, dy = g.y - a.y;
+                  if (dx * dx + dy * dy < lim2) { hit = b; break; }
+                }
+                if (hit) break;
+              }
+              if (hit && a.fx.shield <= 0) {
+                if (a.fx.mega > 0 && hit.radius < a.radius * 0.75 && hit.fx.shield <= 0) dying.push([hit, a]);
+                else dying.push([a, hit]);
+              }
+            }
+            for (const [a, k] of dying) if (a.alive) kill(a, k);
+          }
+
+          function respawnBot(s) {
+            s.name = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+            s.setHue(Math.floor(rand(0, 360)));
+            s.kills = 0;
+            s.reset();
+          }
+
+          let toastTimer = 0;
+          function showToast(text) {
+            const el = $('toast');
+            el.textContent = text; el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+          }
+          function rankFraction(s) {
+            let bigger = 0, total = 0;
+            for (const o of snakes) {
+              if (!o.alive) continue;
+              total++;
+              if (o !== s && o.mass > s.mass) bigger++;
+            }
+            return total > 1 ? bigger / (total - 1) : 0;
+          }
+          function pickPower(r) {
+            const w = { mega: 0.5 + 4 * r, turbo: 2, shield: 1.5 + 2 * r, magnet: 2 - r };
+            let sum = 0;
+            for (const k of POWER_KEYS) sum += w[k];
+            let x = Math.random() * sum;
+            for (const k of POWER_KEYS) { x -= w[k]; if (x <= 0) return k; }
+            return 'turbo';
+          }
+          function applyPower(s, key, r) {
+            const dur = { mega: 8 + 4 * r, turbo: 5, shield: 6 + 2 * r, magnet: 10 }[key];
+            s.fx[key] = Math.max(s.fx[key], dur);
+            s.fxMax[key] = s.fx[key];
+            const bonus = r > 0.6;
+            if (bonus) s.mass += 6;
+            if (s.isPlayer) showToast(POWERS[key].icon + ' ' + POWERS[key].name.toUpperCase() + '!' + (bonus ? '  +6 pituutta' : ''));
+          }
+          function collectBoxes(s) {
+            for (let i = boxes.length - 1; i >= 0; i--) {
+              const b = boxes[i], dx = b.x - s.x, dy = b.y - s.y, rr = s.radius + b.r;
+              if (dx * dx + dy * dy < rr * rr) {
+                boxes.splice(i, 1);
+                const r = rankFraction(s);
+                applyPower(s, pickPower(r), r);
+              }
+            }
+          }
+          let boxTimer = 0, helpTimer = 0;
+          function updateBoxes(dt) {
+            boxTimer -= dt;
+            if (boxTimer <= 0 && boxes.length < BOX_TARGET) { boxTimer = 1.5; spawnBoxRandom(); }
+            helpTimer -= dt;
+            if (helpTimer <= 0) {
+              helpTimer = 5;
+              if (state === 'playing' && player.alive && player.mass < 40) {
+                let near = false;
+                for (const b of boxes) {
+                  const dx = b.x - player.x, dy = b.y - player.y;
+                  if (dx * dx + dy * dy < 900 * 900) { near = true; break; }
+                }
+                if (!near) {
+                  for (let tries = 0; tries < 8; tries++) {
+                    const a = rand(0, TAU), d = rand(450, 750);
+                    const x = player.x + Math.cos(a) * d, y = player.y + Math.sin(a) * d;
+                    if (Math.hypot(x, y) < WORLD_R - 250) { addBox(x, y); break; }
+                  }
+                }
+              }
+            }
+          }
+          const fxEls = {};
+          for (const k of POWER_KEYS) fxEls[k] = { row: $('fx_' + k), bar: $('fx_' + k).querySelector('b') };
+          function updateFx() {
+            for (const k of POWER_KEYS) {
+              const t = (player.alive && state === 'playing') ? player.fx[k] : 0;
+              const e = fxEls[k];
+              if (t > 0) { e.row.style.display = 'block'; e.bar.style.width = Math.min(100, 100 * t / player.fxMax[k]) + '%'; }
+              else e.row.style.display = 'none';
+            }
+          }
+
+          let lbTimer = 0;
+          function updateLeaderboard() {
+            const alive = snakes.filter(s => s.alive).sort((a, b) => b.mass - a.mass);
+            const top = alive.slice(0, 8);
+            const box = $('lbList');
+            box.innerHTML = '';
+            const add = (name, val, me, rank) => {
+              const row = document.createElement('div');
+              if (me) row.className = 'me';
+              const l = document.createElement('span'); l.textContent = rank + '. ' + name;
+              const r = document.createElement('span'); r.textContent = val;
+              row.appendChild(l); row.appendChild(r); box.appendChild(row);
+            };
+            top.forEach((s, i) => add(s.name, Math.floor(s.mass), s === player, i + 1));
+            if (player.alive && !top.includes(player)) {
+              add(player.name, Math.floor(player.mass), true, alive.indexOf(player) + 1);
+            }
+          }
+
+          function update(dt) {
+            if (state === 'playing' && player.alive) {
+              const sx = (player.x - cam.x) * cam.zoom + W / 2, sy = (player.y - cam.y) * cam.zoom + H / 2;
+              player.target = Math.atan2(mouse.y - sy, mouse.x - sx);
+              player.boost = boostKey || boostBtn || boostMouse;
+            }
+            for (const s of snakes) {
+              if (!s.alive) {
+                if (!s.isPlayer) { s.deadTimer -= dt; if (s.deadTimer <= 0) respawnBot(s); }
+                continue;
+              }
+              if (!s.isPlayer) botThink(s, dt);
+              s.update(dt);
+              eatFood(s, dt);
+              collectBoxes(s);
+            }
+            collisions();
+            gameTime += dt;
+            updateBoxes(dt);
+
+            if (food.length < FOOD_TARGET) {
+              const n = Math.min(10, FOOD_TARGET - food.length);
+              for (let i = 0; i < n; i++) {
+                const p = randomInWorld(40);
+                addFood(p.x, p.y, rand(0.6, 1.6), Math.floor(rand(0, 360)));
+              }
+            }
+
+            const base = Math.min(W, H) / 750;
+            if (player.alive) {
+              cam.x += (player.x - cam.x) * Math.min(1, dt * 14);
+              cam.y += (player.y - cam.y) * Math.min(1, dt * 14);
+              const zt = Math.max(0.3, base / (1 + (player.radius - 11) * 0.045));
+              cam.zoom += (zt - cam.zoom) * Math.min(1, dt * 3);
+            } else {
+              let spec = null;
+              for (const s of snakes) if (s.alive && (!spec || s.mass > spec.mass)) spec = s;
+              if (spec) {
+                cam.x += (spec.x - cam.x) * Math.min(1, dt * 3);
+                cam.y += (spec.y - cam.y) * Math.min(1, dt * 3);
+              }
+              cam.zoom += (base * 0.85 - cam.zoom) * Math.min(1, dt * 2);
+            }
+
+            updateFx();
+            if (state === 'playing') {
+              $('scoreVal').textContent = Math.floor(player.mass);
+              $('bestVal').textContent = Math.max(best, Math.floor(player.mass));
+            }
+            lbTimer -= dt;
+            if (lbTimer <= 0) { lbTimer = 0.4; updateLeaderboard(); }
+
+            if (state === 'dead') {
+              deathTimer -= dt;
+              if (deathTimer <= 0) {
+                showOverlay('Kuolit!',
+                  `Kaatoi sinut: ${killedBy}. Pituus ${Math.floor(player.mass)}, voitit ${player.kills} käärmettä. Ennätys: ${best}.`,
+                  'Pelaa uudelleen');
+                state = 'menu';
+              }
+            }
+          }
+
+          let vx0 = 0, vy0 = 0, vx1 = 0, vy1 = 0;
+          function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+
+          function drawSnake(s) {
+            const segs = s.segs, r = s.radius, n = segs.length;
+            const inView = g => !(g.x < vx0 - r * 2 || g.x > vx1 + r * 2 || g.y < vy0 - r * 2 || g.y > vy1 + r * 2);
+            if (s.fx.mega > 0 || s.scale > 1.05) {
+              ctx.fillStyle = 'rgba(255,215,0,0.16)';
+              for (let i = n - 1; i >= 0; i -= 2) { const g = segs[i]; if (inView(g)) circle(g.x, g.y, r * 1.35); }
+            }
+            if (s.fx.shield > 0 && (s.fx.shield > 1.5 || Math.floor(s.fx.shield * 8) % 2)) {
+              ctx.fillStyle = 'rgba(120,220,255,0.2)';
+              for (let i = n - 1; i >= 0; i -= 2) { const g = segs[i]; if (inView(g)) circle(g.x, g.y, r * 1.55); }
+              ctx.strokeStyle = 'rgba(160,235,255,0.9)'; ctx.lineWidth = 3;
+              ctx.beginPath(); ctx.arc(s.x, s.y, r * 1.7, 0, TAU); ctx.stroke();
+            }
+            if (s.fx.magnet > 0) {
+              ctx.strokeStyle = 'rgba(255,120,200,0.35)'; ctx.lineWidth = 3 / cam.zoom;
+              ctx.beginPath(); ctx.arc(s.x, s.y, r + 10 + 260 * (0.85 + 0.15 * Math.sin(gameTime * 6)), 0, TAU); ctx.stroke();
+            }
+            if (s.boosting) {
+              ctx.fillStyle = `hsla(${s.hue},90%,60%,0.2)`;
+              for (let i = n - 1; i >= 0; i -= 2) {
+                const g = segs[i];
+                if (g.x < vx0 - r * 2 || g.x > vx1 + r * 2 || g.y < vy0 - r * 2 || g.y > vy1 + r * 2) continue;
+                circle(g.x, g.y, r * 1.6);
+              }
+            }
+            for (let i = n - 1; i >= 0; i--) {
+              const g = segs[i];
+              if (g.x < vx0 - r || g.x > vx1 + r || g.y < vy0 - r || g.y > vy1 + r) continue;
+              ctx.fillStyle = (Math.floor(i / 2) % 2) ? s.c1 : s.c2;
+              circle(g.x, g.y, r * (1 - 0.35 * (i / n)));
+            }
+            const ca = Math.cos(s.angle), sa = Math.sin(s.angle);
+            for (const side of [-1, 1]) {
+              const ex = s.x + ca * r * 0.35 - sa * r * 0.55 * side;
+              const ey = s.y + sa * r * 0.35 + ca * r * 0.55 * side;
+              ctx.fillStyle = '#fff'; circle(ex, ey, r * 0.36);
+              ctx.fillStyle = '#111'; circle(ex + ca * r * 0.12, ey + sa * r * 0.12, r * 0.18);
+            }
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.font = `${12 / cam.zoom}px system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(s.name, s.x, s.y - r - 10 / cam.zoom);
+          }
+
+          function draw() {
+            ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+            ctx.fillStyle = '#080b14'; ctx.fillRect(0, 0, W, H);
+
+            const z = cam.zoom;
+            vx0 = cam.x - W / 2 / z; vx1 = cam.x + W / 2 / z;
+            vy0 = cam.y - H / 2 / z; vy1 = cam.y + H / 2 / z;
+
+            ctx.save();
+            ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-cam.x, -cam.y);
+
+            ctx.save();
+            ctx.beginPath(); ctx.arc(0, 0, WORLD_R, 0, TAU); ctx.fillStyle = '#10162a'; ctx.fill(); ctx.clip();
+            ctx.strokeStyle = 'rgba(255,255,255,0.045)'; ctx.lineWidth = 2 / z > 2 ? 2 / z : 2;
+            const gs = 100;
+            ctx.beginPath();
+            for (let x = Math.floor(vx0 / gs) * gs; x < vx1; x += gs) { ctx.moveTo(x, vy0); ctx.lineTo(x, vy1); }
+            for (let y = Math.floor(vy0 / gs) * gs; y < vy1; y += gs) { ctx.moveTo(vx0, y); ctx.lineTo(vx1, y); }
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.beginPath(); ctx.arc(0, 0, WORLD_R + 15, 0, TAU);
+            ctx.strokeStyle = 'rgba(255,70,90,0.85)'; ctx.lineWidth = 30; ctx.stroke();
+
+            for (let i = 0; i < food.length; i++) {
+              const f = food[i];
+              if (f.x < vx0 - 20 || f.x > vx1 + 20 || f.y < vy0 - 20 || f.y > vy1 + 20) continue;
+              ctx.fillStyle = f.glow; circle(f.x, f.y, f.r * 2);
+              ctx.fillStyle = f.col; circle(f.x, f.y, f.r);
+            }
+
+            for (const b of boxes) {
+              if (b.x < vx0 - 60 || b.x > vx1 + 60 || b.y < vy0 - 60 || b.y > vy1 + 60) continue;
+              const hue = (gameTime * 90 + b.seed * 60) % 360;
+              const pulse = 1 + 0.12 * Math.sin(gameTime * 4 + b.seed);
+              ctx.fillStyle = `hsla(${hue},90%,60%,0.22)`; circle(b.x, b.y, b.r * 2.3 * pulse);
+              ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(gameTime * 1.5 + b.seed);
+              ctx.fillStyle = `hsl(${hue},90%,58%)`; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+              const q = b.r * 0.85 * pulse;
+              ctx.fillRect(-q, -q, q * 2, q * 2); ctx.strokeRect(-q, -q, q * 2, q * 2);
+              ctx.restore();
+              ctx.fillStyle = '#fff'; ctx.font = `bold ${b.r * 1.3}px system-ui, sans-serif`;
+              ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText('?', b.x, b.y + 1);
+              ctx.textBaseline = 'alphabetic';
+            }
+
+            for (const s of snakes) if (s.alive && !s.isPlayer) drawSnake(s);
+            if (player.alive) drawSnake(player);
+
+            ctx.restore();
+
+            mctx.setTransform(2, 0, 0, 2, 0, 0);
+            mctx.clearRect(0, 0, 110, 110);
+            const k = 55 / WORLD_R;
+            mctx.fillStyle = '#ffd84d';
+            for (const b of boxes) mctx.fillRect(55 + b.x * k - 1, 55 + b.y * k - 1, 2, 2);
+            for (const s of snakes) {
+              if (!s.alive) continue;
+              mctx.fillStyle = s.isPlayer ? '#fff' : s.c1;
+              mctx.beginPath();
+              mctx.arc(55 + s.x * k, 55 + s.y * k, s.isPlayer ? 3.2 : 2, 0, TAU);
+              mctx.fill();
+            }
+          }
+
+          function setMouse(e) { const rc = cv.getBoundingClientRect(); mouse.x = e.clientX - rc.left; mouse.y = e.clientY - rc.top; }
+          cv.addEventListener('pointermove', setMouse);
+          cv.addEventListener('pointerdown', e => {
+            setMouse(e);
+            if (e.pointerType === 'mouse' && e.button === 0) boostMouse = true;
+          });
+          window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') boostMouse = false; });
+          window.addEventListener('keydown', e => {
+            if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+            if ((e.code === 'Space' || e.key === 'Shift') && state === 'playing' && active) { boostKey = true; if (e.code === 'Space') e.preventDefault(); }
+          });
+          window.addEventListener('keyup', e => { if (e.code === 'Space' || e.key === 'Shift') boostKey = false; });
+          window.addEventListener('blur', () => { boostKey = boostMouse = boostBtn = false; });
+          root.addEventListener('contextmenu', e => e.preventDefault());
+
+          const bb = $('boostBtn');
+          if ('ontouchstart' in window || navigator.maxTouchPoints > 0) bb.style.display = 'flex';
+          bb.addEventListener('pointerdown', e => { e.preventDefault(); boostBtn = true; bb.classList.add('on'); });
+          ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev =>
+            bb.addEventListener(ev, () => { boostBtn = false; bb.classList.remove('on'); }));
+
+          let selHue = SWATCH_HUES[0];
+          const sw = $('swatches');
+          SWATCH_HUES.forEach((h, i) => {
+            const el = document.createElement('span');
+            el.style.background = `hsl(${h},85%,55%)`;
+            if (i === 0) el.className = 'sel';
+            el.addEventListener('click', () => {
+              selHue = h;
+              [...sw.children].forEach(c => c.classList.remove('sel'));
+              el.classList.add('sel');
+            });
+            sw.appendChild(el);
+          });
+          try { $('nameInput').value = localStorage.getItem('kaarmearena_name') || ''; } catch (e) {}
+
+          function showOverlay(title, msg, btn) {
+            $('title').textContent = title; $('msg').textContent = msg; $('playBtn').textContent = btn;
+            $('overlay').classList.remove('hidden');
+            $('hud').style.display = 'none';
+          }
+          function startGame() {
+            const name = $('nameInput').value.trim().slice(0, 14) || 'Pelaaja';
+            try { localStorage.setItem('kaarmearena_name', name); } catch (e) {}
+            player.name = name; player.setHue(selHue); player.kills = 0; player.reset();
+            cam.x = player.x; cam.y = player.y;
+            state = 'playing';
+            $('overlay').classList.add('hidden');
+            $('hud').style.display = 'block';
+            $('bestVal').textContent = best;
+          }
+          $('playBtn').addEventListener('click', startGame);
+          $('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
+
+          let last = performance.now();
+          function frame(t) {
+            const dt = Math.min(0.05, (t - last) / 1000); last = t;
+            if (visible && !document.hidden) { update(dt); draw(); }
+            requestAnimationFrame(frame);
+          }
+          updateLeaderboard();
+          requestAnimationFrame(frame);
+          })();
+          </script>
+          <!-- ===== KÄÄRMEARENA LOPPUU ===== -->
+      <br>
+
+      </body>
+      </html>
+
+  notify: Restart apache2
+
+- name: Ensure Apache is running and enabled
+  ansible.builtin.service:
+    name: apache2
+    state: started
+    enabled: true
+
+- name: Allow HTTP traffic (port 80) in UFW
+  community.general.ufw:
+    rule: allow
+    port: "80"
+    proto: tcp

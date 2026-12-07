@@ -1,0 +1,31 @@
+- name: Install OpenSSH server and UFW firewall
+  ansible.builtin.apt:
+    name:
+      - openssh-server
+      - ufw
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Enable and start SSH service
+  ansible.builtin.systemd:
+    name: ssh
+    state: started
+    enabled: true
+
+- name: Copy SSH public key to root
+  ansible.posix.authorized_key:
+    user: root
+    state: present
+    key: "{{ lookup('file', '~/.ssh/id_ed25519.pub') }}"
+
+- name: Allow SSH in UFW
+  community.general.ufw:
+    rule: allow
+    port: "22"
+    proto: tcp
+
+- name: Enable UFW firewall
+  community.general.ufw:
+    state: enabled
+    policy: deny

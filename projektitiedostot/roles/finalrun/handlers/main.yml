@@ -1,0 +1,3 @@
+- name: Final system reboot
+  ansible.builtin.reboot:
+    msg: "Reboot applied by Ansible"
