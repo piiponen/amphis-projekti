@@ -10,7 +10,7 @@ Toteutetaan Ansiblella neljän kohdepalvelimen käyttöönotto sekä oma kotisiv
 ### ansible.cfg
 
 * Ansiblen asetustiedosto, johon laitoin että käytetään 'hosts.ini'-tiedostoa.
-**ansible_ssh_common_args='-o StrictHostKeyChecking=accept-new'**: SSH tallentaa ensimmäisen avaimen jonka Ansible-palvelin sille esittää. 
+* ansible_ssh_common_args='-o StrictHostKeyChecking=accept-new': SSH hyväksyy ja tallentaa ensimmäisen yhdistävän laitteen julkisen avaimen, ilman salasana-tarkistusta. 
 
 ### hosts.ini
 
