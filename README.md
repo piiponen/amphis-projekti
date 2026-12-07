@@ -6,35 +6,36 @@ Toteutetaan Ansiblella neljän kohdepalvelimen käyttöönotto sekä oma kotisiv
 
 ## Ohjeistus
 
+
 ### ansible.cfg
 
 test
 
-###hosts.ini
+### hosts.ini
 
 test
 
-###masterrun.yml sekä tehtävät
+### masterrun.yml sekä tehtävät
 
 test
 
-###update.yml sekä tehtävät
+### update.yml sekä tehtävät
 
 test
 
-###sshenable.yml sekä tehtävät
+### sshenable.yml sekä tehtävät
 
 test
 
-###rootchange.yml sekä tehtävät
+### rootchange.yml sekä tehtävät
 
 test 
 
-###apprun.yml sekä tehtävät
+### apprun.yml sekä tehtävät
 
 test
 
-###finalrun.yml sekä tehtävät
+### finalrun.yml sekä tehtävät
 
 test
 
