@@ -33,11 +33,16 @@ test
 
 ### apprun.yml sekä tehtävät
 
-test
+- "set_fact", "package_facts" ja "apt" - moduulit: Määrittää sekä asentaa halutut paketit (apache2, bash-completion, tree).
+- "command" - moduulit: Tarkistaa onko root-käyttäjän lukituksen sekä palomuurin statuksen.
+- "copy": Kopioi ja korvaa index.html - tiedoston verkkosivukoodin, sekä potkaisee handleria.
+- Tarkistaa että apache2 on päällä.
+- Sallii verkkoliikenteen palomuurista (portti 80).
 
 ### finalrun.yml sekä tehtävät
 
-test
+- Asettaa aikavyöhykkeen arvoon Europe/Helsinki, ja potkaisee handleria.
+- Handler suorittaa palvelimen uudelleenkäynnistyksen
 
 ---
 
