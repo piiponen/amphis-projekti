@@ -9,19 +9,19 @@ Toteutetaan Ansiblella neljän kohdepalvelimen käyttöönotto sekä oma kotisiv
 
 ### ansible.cfg
 
-test
+* Ansiblen asetustiedosto, johon laitoin että käytetään 'hosts.ini'-tiedostoa ja ohitetaan SSH-avainten tarkistus ('host_key_checking = False').
 
 ### hosts.ini
 
-test
+* Tiedosto, johon listasin neljän kohdepalvelimen IP-osoitteet ja käyttäjätunnuksen.
 
 ### masterrun.yml sekä tehtävät
 
-test
+* Ajaa kaikki viisi alla olevaa tiedostoa järjestyksessä läpi ('import_playbook').
 
 ### update.yml sekä tehtävät
 
-test
+* Päivittää kaikkien neljän kohdekoneen pakettilistat ja asentaa uusimmat päivitykset.
 
 ### sshenable.yml sekä tehtävät
 
