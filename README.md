@@ -1,6 +1,6 @@
 # amphis-projekti
 
-Toteutetaan Ansiblella neljän kohdepalvelimen käyttöönotto sekä oma kotisivu.
+Toteutetaan Ansiblella neljän kohdepalvelimen käyttöönotto, kotisivu, salasanaton sudo-käyttö sekä SSH-kirjautuminen.
 
 ---
 
@@ -9,7 +9,8 @@ Toteutetaan Ansiblella neljän kohdepalvelimen käyttöönotto sekä oma kotisiv
 
 ### ansible.cfg
 
-* Ansiblen asetustiedosto, johon laitoin että käytetään 'hosts.ini'-tiedostoa.
+* Ansiblen asetustiedosto.
+* "hosts.ini": Hallittavien koneiden IP-osoitteet, sekä testiajoa varten "localhost".
 * ansible_ssh_common_args='-o StrictHostKeyChecking=accept-new': SSH hyväksyy ja tallentaa ensimmäisen yhdistävän laitteen julkisen avaimen, ilman salasana-tarkistusta. 
 
 ### hosts.ini
