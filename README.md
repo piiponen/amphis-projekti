@@ -6,7 +6,7 @@ Toteutetaan Ansiblella neljän kohdepalvelimen käyttöönotto sekä oma kotisiv
 
 ## Ohjeistus
 
-###ansible.cfg
+### ansible.cfg
 
 test
 
